@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  USER
+}
+
+enum JobStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  role      Role     @default(USER)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jobs          Job[]
+  campaigns     Campaign[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model Job {
+  id          String    @id @default(uuid())
+  queueId     String
+  type        String
+  status      JobStatus @default(PENDING)
+  priority    Int       @default(5)
+  data        Json
+  result      Json?
+  error       String?
+  attempts    Int       @default(0)
+  scheduledAt DateTime?
+  processedAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  userId     String
+  user       User       @relation(fields: [userId], references: [id])
+  campaignId String?
+  campaign   Campaign?  @relation(fields: [campaignId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([type])
+  @@map("jobs")
+}
+
+model Campaign {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  status      String   @default("draft")
+  totalJobs   Int      @default(0)
+  completedJobs Int    @default(0)
+  failedJobs  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+  jobs   Job[]
+
+  @@index([userId])
+  @@map("campaigns")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  resource  String
+  resourceId String?
+  oldData   Json?
+  newData   Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([resource])
+  @@map("audit_logs")
+}

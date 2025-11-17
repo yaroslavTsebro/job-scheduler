@@ -1,0 +1,149 @@
+version: '3.8'
+
+services:
+  vault:
+    image: hashicorp/vault:1.15
+    container_name: pdp-vault
+    ports:
+      - "8200:8200"
+    environment:
+      - VAULT_ADDR=http://0.0.0.0:8200
+      - VAULT_API_ADDR=http://0.0.0.0:8200
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - ./vault/config:/vault/config
+      - ./vault/policies:/vault/policies
+      - ./vault/scripts:/vault/scripts
+      - vault_data:/vault/data
+      - vault_file:/vault/file
+    command: server -config=/vault/config/vault.hcl
+    healthcheck:
+      test: ["CMD", "vault", "status", "-address=http://127.0.0.1:8200"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - pdp-network
+
+  vault-init:
+    image: hashicorp/vault:1.15
+    container_name: pdp-vault-init
+    environment:
+      - VAULT_ADDR=http://vault:8200
+    volumes:
+      - ./vault/config:/vault/config
+      - ./vault/policies:/vault/policies
+      - ./vault/scripts:/vault/scripts
+      - vault_file:/vault/file
+    depends_on:
+      vault:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command: /vault/scripts/init-vault.sh
+    networks:
+      - pdp-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: pdp-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=pdp_user
+      - POSTGRES_PASSWORD=pdp_password
+      - POSTGRES_DB=pdp_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pdp_user -d pdp_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - pdp-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: pdp-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - pdp-network
+
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: pdp-app
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - APP_PORT=3000
+      - VAULT_ADDR=http://vault:8200
+      - DATABASE_URL=postgresql://pdp_user:pdp_password@postgres:5432/pdp_db
+    env_file:
+      - ./app/.env
+    depends_on:
+      redis:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./app:/usr/src/app
+      - /usr/src/app/node_modules
+      - vault_file:/vault/file:ro
+    networks:
+      - pdp-network
+    restart: unless-stopped
+    command: npm run dev
+
+  notification-service:
+    build:
+      context: ./services/notification
+      dockerfile: Dockerfile
+    container_name: pdp-notification
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - VAULT_ADDR=http://vault:8200
+      - VAULT_APPROLE_PATH=/vault/file/notification-service-approle.json
+    depends_on:
+      vault:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - vault_file:/vault/file:ro
+    networks:
+      - pdp-network
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+    driver: local
+  vault_data:
+    driver: local
+  vault_file:
+    driver: local
+  postgres_data:
+    driver: local
+
+networks:
+  pdp-network:
+    driver: bridge

@@ -1,0 +1,49 @@
+{
+  "name": "universal-job-scheduler",
+  "version": "1.0.0",
+  "description": "Advanced job scheduler with BullMQ supporting Email, SMS, Push notifications",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "dev": "nest start --watch",
+    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "test": "jest"
+  },
+  "keywords": ["bullmq", "queue", "scheduler", "jobs", "nestjs"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@nestjs/common": "^10.3.0",
+    "@nestjs/core": "^10.3.0",
+    "@nestjs/platform-express": "^10.3.0",
+    "@nestjs/config": "^3.1.1",
+    "@nestjs/bullmq": "^10.0.1",
+    "@prisma/client": "^5.8.0",
+    "@casl/ability": "^6.5.0",
+    "@casl/prisma": "^1.4.1",
+    "bullmq": "^5.0.0",
+    "class-validator": "^0.14.0",
+    "class-transformer": "^0.5.1",
+    "ioredis": "^5.3.2",
+    "node-vault": "^0.10.2",
+    "reflect-metadata": "^0.2.1",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.3.0",
+    "@nestjs/schematics": "^10.1.0",
+    "@types/node": "^20.10.6",
+    "prisma": "^5.8.0",
+    "@typescript-eslint/eslint-plugin": "^6.17.0",
+    "@typescript-eslint/parser": "^6.17.0",
+    "eslint": "^8.56.0",
+    "source-map-support": "^0.5.21",
+    "ts-loader": "^9.5.1",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.3.3"
+  }
+}

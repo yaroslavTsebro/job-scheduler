@@ -1,0 +1,265 @@
+### Universal Job Scheduler - API Examples
+### Используйте REST Client extension в VSCode для запуска
+
+@baseUrl = http://localhost:3000/api
+
+### 1. Health Check
+GET http://localhost:3000/api/health
+
+###
+
+### 2. Get Stats
+GET {{baseUrl}}/jobs/stats
+
+###
+
+### 3. Schedule Email (immediate)
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "user@example.com",
+    "subject": "Test Email",
+    "body": "This is a test email from Job Scheduler",
+    "priority": 5
+  }
+}
+
+###
+
+### 4. Schedule Email (with delay - 10 seconds)
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "delayed@example.com",
+    "subject": "Delayed Email",
+    "body": "This email will be sent in 10 seconds"
+  },
+  "options": {
+    "delay": 10000
+  }
+}
+
+###
+
+### 5. Schedule Email (exact time - tomorrow 10:00 AM)
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "scheduled@example.com",
+    "subject": "Scheduled Email",
+    "body": "This email is scheduled for tomorrow 10:00 AM"
+  },
+  "options": {
+    "scheduledAt": "2025-01-27T10:00:00Z"
+  }
+}
+
+###
+
+### 6. Schedule SMS
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "sms",
+    "to": "+79991234567",
+    "message": "Your verification code is: 123456",
+    "priority": 8
+  }
+}
+
+###
+
+### 7. Schedule Push Notification
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "push",
+    "deviceTokens": ["device_token_1", "device_token_2"],
+    "title": "New Message",
+    "body": "You have a new message from John",
+    "data": {
+      "userId": "123",
+      "messageId": "456"
+    },
+    "priority": 10
+  }
+}
+
+###
+
+### 8. Schedule High Priority Email
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "vip@example.com",
+    "subject": "VIP Alert",
+    "body": "This is a high priority message",
+    "priority": 10
+  }
+}
+
+###
+
+### 9. Schedule Email with CC and BCC
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "primary@example.com",
+    "cc": ["cc1@example.com", "cc2@example.com"],
+    "bcc": ["bcc@example.com"],
+    "subject": "Email with CC/BCC",
+    "body": "This email has CC and BCC recipients"
+  }
+}
+
+###
+
+### 10. Schedule Email with Retry Strategy
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "retry@example.com",
+    "subject": "Email with Retry",
+    "body": "This email will retry on failure"
+  },
+  "options": {
+    "attempts": 5,
+    "backoff": {
+      "type": "exponential",
+      "delay": 2000
+    }
+  }
+}
+
+###
+
+### 11. Get Job Report (replace :id with actual job ID)
+@jobId = 1
+GET {{baseUrl}}/jobs/{{jobId}}/report
+
+###
+
+### 12. Update Job (replace :id with actual job ID)
+@updateJobId = 1
+PATCH {{baseUrl}}/jobs/{{updateJobId}}
+Content-Type: application/json
+
+{
+  "subject": "Updated Subject",
+  "body": "This is the updated email body"
+}
+
+###
+
+### 13. Delete Job (replace :id with actual job ID)
+@deleteJobId = 1
+DELETE {{baseUrl}}/jobs/{{deleteJobId}}
+
+###
+
+### 14. Pause All Queues
+POST {{baseUrl}}/jobs/pause
+
+###
+
+### 15. Resume All Queues
+POST {{baseUrl}}/jobs/resume
+
+###
+
+### 16. Mass Email Scheduling (100 emails)
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "bulk1@example.com",
+    "subject": "Bulk Email 1",
+    "body": "This is part of a bulk email campaign"
+  }
+}
+
+### (Repeat for more bulk emails...)
+
+###
+
+### 17. Schedule Email for exactly midnight
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "midnight@example.com",
+    "subject": "Midnight Email",
+    "body": "This email will be sent at exactly midnight"
+  },
+  "options": {
+    "scheduledAt": "2025-01-27T00:00:00Z"
+  }
+}
+
+###
+
+### 18. Multiple Recipients Email
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": ["user1@example.com", "user2@example.com", "user3@example.com"],
+    "subject": "Group Email",
+    "body": "This email goes to multiple recipients"
+  }
+}
+
+###
+
+### 19. Schedule with Custom Metadata
+POST {{baseUrl}}/jobs/schedule
+Content-Type: application/json
+
+{
+  "data": {
+    "type": "email",
+    "to": "metadata@example.com",
+    "subject": "Email with Metadata",
+    "body": "This email has custom metadata",
+    "metadata": {
+      "campaignId": "summer_sale_2025",
+      "userId": "12345",
+      "source": "website"
+    }
+  }
+}
+
+###
+
+### 20. Root Endpoint (API Info)
+GET http://localhost:3000/
+
+###

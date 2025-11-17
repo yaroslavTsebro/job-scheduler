@@ -1,0 +1,7 @@
+data/
+file/
+*.json
+*.txt
+!config/*.hcl
+!policies/*.hcl
+!scripts/*.sh
