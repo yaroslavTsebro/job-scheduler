@@ -1,9 +1,15 @@
 #!/bin/sh
 set -e
 
-export VAULT_ADDR='http://127.0.0.1:8200'
+export VAULT_ADDR='http://vault:8200'
+
+echo "Installing jq..."
+apk add --no-cache jq
 
 sleep 5
+
+echo "Checking Vault status..."
+vault status || true
 
 if vault status 2>&1 | grep -q "Sealed.*true\|not yet initialized"; then
   echo "Initializing Vault..."
@@ -102,6 +108,9 @@ EOF
   "secret_id": "$ANALYTICS_SECRET_ID"
 }
 EOF
+
+  echo "Saving root token for app..."
+  echo "$ROOT_TOKEN" > /vault/file/app-token.txt
 
   echo "Adding initial secrets..."
   vault kv put secret/pdp/database \

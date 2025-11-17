@@ -12,7 +12,7 @@ import {
 
 type JobData = EmailJobDataDto | SmsJobDataDto | PushJobDataDto;
 
-interface QueueStats {
+export interface QueueStats {
   waiting: number;
   active: number;
   completed: number;
@@ -21,12 +21,12 @@ interface QueueStats {
   paused: boolean;
 }
 
-interface JobReport {
+export interface JobReport {
   id: string;
   type: string;
   data: unknown;
   state: string;
-  progress: number | object;
+  progress: number | object | string | boolean;
   result: unknown;
   failedReason: string | undefined;
   createdAt: number;
@@ -98,7 +98,7 @@ export class JobsService implements OnModuleDestroy {
       if (job) {
         const state = await job.getState();
         if (state === 'waiting' || state === 'delayed') {
-          await job.update({ ...job.data, ...newData });
+          await job.updateData({ ...job.data, ...newData });
           return true;
         }
         return false;
@@ -153,7 +153,8 @@ export class JobsService implements OnModuleDestroy {
 
   async healthCheck(): Promise<boolean> {
     try {
-      await this.emailQueue.client.ping();
+      const client = await this.emailQueue.client;
+      await client.ping();
       return true;
     } catch {
       return false;

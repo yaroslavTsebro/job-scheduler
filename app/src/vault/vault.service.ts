@@ -3,12 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import * as vault from 'node-vault';
 import * as fs from 'fs';
 import { validateSecret } from './dto/secrets.dto';
-import {
-  SecretKey,
-  SecretType,
-  SECRETS,
-  getAllSecretDefinitions,
-} from './vault.registry';
+import { SecretKey, SecretType, SECRETS } from './vault.registry';
 
 interface VaultSecret {
   [key: string]: string | number | boolean;
@@ -36,14 +31,6 @@ export interface SecretResult<T> {
   ok: boolean;
   data: T | null;
   error: string | null;
-}
-
-interface SecretValidationResult {
-  name: string;
-  path: string;
-  valid: boolean;
-  errors: string[];
-  required: boolean;
 }
 
 @Injectable()
@@ -181,108 +168,6 @@ export class VaultService implements OnModuleInit {
       this.logger.error(`Failed to read secret from ${path}: ${err.message}`);
       return null;
     }
-  }
-
-  async getSecretValue(path: string, key: string): Promise<string | null> {
-    const secret = await this.getSecretByPath(path);
-    if (!secret || !(key in secret)) {
-      return null;
-    }
-    return String(secret[key]);
-  }
-
-  async refresh<K extends SecretKey>(key: K): Promise<ValidatedSecret<SecretType<K>> | null> {
-    const definition = SECRETS[key];
-    this.secretsCache.delete(definition.path);
-    return this.get(key);
-  }
-
-  clearCache(): void {
-    this.secretsCache.clear();
-    this.logger.log('Secrets cache cleared');
-  }
-
-  async write<K extends SecretKey>(key: K, data: SecretType<K>): Promise<boolean> {
-    if (!this.isInitialized) {
-      this.logger.warn('Vault not initialized');
-      return false;
-    }
-
-    const definition = SECRETS[key];
-    const validation = validateSecret(
-      data as VaultSecret,
-      definition.dtoClass as new () => SecretType<K>,
-    );
-
-    if (!validation.valid) {
-      this.logger.error(
-        `Cannot write invalid secret ${definition.name}: ${validation.errors.join('; ')}`,
-      );
-      return false;
-    }
-
-    try {
-      await this.client.write(`secret/data/${definition.path}`, { data });
-      this.secretsCache.set(definition.path, data as VaultSecret);
-      this.logger.log(`Secret ${definition.name} written to ${definition.path}`);
-      return true;
-    } catch (error) {
-      const err = error as Error;
-      this.logger.error(`Failed to write secret to ${definition.path}: ${err.message}`);
-      return false;
-    }
-  }
-
-  async validateAll(): Promise<{
-    allValid: boolean;
-    requiredValid: boolean;
-    results: SecretValidationResult[];
-  }> {
-    const results: SecretValidationResult[] = [];
-    const definitions = getAllSecretDefinitions();
-
-    for (const { definition } of definitions) {
-      const secret = await this.getSecretByPath(definition.path);
-
-      if (!secret) {
-        results.push({
-          name: definition.name,
-          path: definition.path,
-          valid: false,
-          errors: ['Secret not found'],
-          required: definition.required ?? false,
-        });
-        continue;
-      }
-
-      const validation = validateSecret(secret, definition.dtoClass);
-      results.push({
-        name: definition.name,
-        path: definition.path,
-        valid: validation.valid,
-        errors: validation.errors,
-        required: definition.required ?? false,
-      });
-    }
-
-    const allValid = results.every((r) => r.valid);
-    const requiredValid = results.filter((r) => r.required).every((r) => r.valid);
-
-    return { allValid, requiredValid, results };
-  }
-
-  getRegisteredSecrets(): Array<{
-    name: string;
-    path: string;
-    description: string;
-    required: boolean;
-  }> {
-    return getAllSecretDefinitions().map(({ definition }) => ({
-      name: definition.name,
-      path: definition.path,
-      description: definition.description ?? '',
-      required: definition.required ?? false,
-    }));
   }
 
   isConnected(): boolean {

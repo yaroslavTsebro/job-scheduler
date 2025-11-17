@@ -1,5 +1,5 @@
 import express, { Request, Response } from 'express';
-import * as vault from 'node-vault';
+import vault from 'node-vault';
 import * as fs from 'fs';
 
 interface VaultLoginResponse {

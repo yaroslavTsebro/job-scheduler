@@ -67,22 +67,6 @@ export class PushSecretDto {
   api_key: string;
 }
 
-export class ApiKeySecretDto {
-  @IsString()
-  @IsNotEmpty()
-  key: string;
-
-  @IsString()
-  expires_at?: string;
-}
-
-type SecretDtoClass =
-  | typeof DatabaseSecretDto
-  | typeof EmailSecretDto
-  | typeof SmsSecretDto
-  | typeof PushSecretDto
-  | typeof ApiKeySecretDto;
-
 export function validateSecret<T extends object>(
   data: Record<string, unknown>,
   dtoClass: new () => T,
@@ -115,10 +99,3 @@ export function validateSecret<T extends object>(
     data: instance,
   };
 }
-
-export const SECRET_SCHEMAS: Record<string, SecretDtoClass> = {
-  'pdp/database': DatabaseSecretDto,
-  'pdp/email': EmailSecretDto,
-  'pdp/sms': SmsSecretDto,
-  'pdp/push': PushSecretDto,
-};

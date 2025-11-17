@@ -5,10 +5,9 @@ services:
     image: hashicorp/vault:1.15
     container_name: pdp-vault
     ports:
-      - "8200:8200"
+      - "8201:8200"
     environment:
-      - VAULT_ADDR=http://0.0.0.0:8200
-      - VAULT_API_ADDR=http://0.0.0.0:8200
+      - VAULT_ADDR=http://127.0.0.1:8200
     cap_add:
       - IPC_LOCK
     volumes:
@@ -17,13 +16,14 @@ services:
       - ./vault/scripts:/vault/scripts
       - vault_data:/vault/data
       - vault_file:/vault/file
+    entrypoint: vault
     command: server -config=/vault/config/vault.hcl
     healthcheck:
-      test: ["CMD", "vault", "status", "-address=http://127.0.0.1:8200"]
+      test: ["CMD", "sh", "-c", "vault status -address=http://127.0.0.1:8200 2>&1 | grep -q 'Sealed.*false'"]
       interval: 10s
       timeout: 5s
-      retries: 3
-      start_period: 10s
+      retries: 30
+      start_period: 30s
     networks:
       - pdp-network
 
@@ -39,11 +39,12 @@ services:
       - vault_file:/vault/file
     depends_on:
       vault:
-        condition: service_healthy
+        condition: service_started
     entrypoint: /bin/sh
     command: /vault/scripts/init-vault.sh
     networks:
       - pdp-network
+    restart: "no"
 
   postgres:
     image: postgres:16-alpine
@@ -110,7 +111,7 @@ services:
     networks:
       - pdp-network
     restart: unless-stopped
-    command: npm run dev
+    command: sh -c "npx prisma generate && npm run dev"
 
   notification-service:
     build:

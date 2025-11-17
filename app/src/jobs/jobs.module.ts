@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JobsController } from './jobs.controller';
 import { JobsService } from './jobs.service';
 import { EmailProcessor } from './processors/email.processor';
@@ -11,50 +10,37 @@ import { SandboxedWorkerService } from './sandboxed-worker.service';
 
 @Module({
   imports: [
-    BullModule.registerQueueAsync({
-      name: 'email',
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
+    BullModule.registerQueue(
+      {
+        name: 'email',
         defaultJobOptions: {
           attempts: 3,
           backoff: { type: 'exponential', delay: 2000 },
           removeOnComplete: { count: 100 },
           removeOnFail: { count: 50 },
         },
-      }),
-      inject: [ConfigService],
-    }),
-    BullModule.registerQueueAsync({
-      name: 'sms',
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
+      },
+      {
+        name: 'sms',
         defaultJobOptions: {
           attempts: 3,
           backoff: { type: 'exponential', delay: 2000 },
           removeOnComplete: { count: 100 },
           removeOnFail: { count: 50 },
         },
-      }),
-      inject: [ConfigService],
-    }),
-    BullModule.registerQueueAsync({
-      name: 'push',
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
+      },
+      {
+        name: 'push',
         defaultJobOptions: {
           attempts: 3,
           backoff: { type: 'exponential', delay: 2000 },
           removeOnComplete: { count: 100 },
           removeOnFail: { count: 50 },
         },
-      }),
-      inject: [ConfigService],
-    }),
-    BullModule.registerFlowProducerAsync({
+      },
+    ),
+    BullModule.registerFlowProducer({
       name: 'flow',
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({}),
-      inject: [ConfigService],
     }),
   ],
   controllers: [JobsController],

@@ -1,19 +1,6 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { InjectFlowProducer } from '@nestjs/bullmq';
 import { FlowProducer, FlowJob, JobNode } from 'bullmq';
-import { ConfigService } from '@nestjs/config';
-
-interface FlowJobNode {
-  name: string;
-  queueName: string;
-  data: unknown;
-  children?: FlowJobNode[];
-  opts?: {
-    priority?: number;
-    delay?: number;
-    attempts?: number;
-  };
-}
 
 interface FlowResult {
   job: JobNode;
@@ -23,20 +10,7 @@ interface FlowResult {
 
 @Injectable()
 export class FlowProducerService implements OnModuleDestroy {
-  constructor(
-    @InjectFlowProducer('flow') private flowProducer: FlowProducer,
-    private configService: ConfigService,
-  ) {}
-
-  async createFlow(flowDefinition: FlowJobNode): Promise<FlowResult> {
-    const flow = await this.flowProducer.add(this.convertToFlowJob(flowDefinition));
-
-    return {
-      job: flow,
-      parentId: flow.job.id as string,
-      childrenIds: this.extractChildIds(flow),
-    };
-  }
+  constructor(@InjectFlowProducer('flow') private flowProducer: FlowProducer) {}
 
   async createCampaignFlow(
     campaignId: string,
@@ -117,23 +91,6 @@ export class FlowProducerService implements OnModuleDestroy {
       id: jobId,
       queueName: 'email',
     });
-  }
-
-  private convertToFlowJob(node: FlowJobNode): FlowJob {
-    const flowJob: FlowJob = {
-      name: node.name,
-      queueName: node.queueName,
-      data: node.data,
-      opts: node.opts,
-    };
-
-    if (node.children && node.children.length > 0) {
-      flowJob.children = node.children.map((child) =>
-        this.convertToFlowJob(child),
-      );
-    }
-
-    return flowJob;
   }
 
   private extractChildIds(node: JobNode): string[] {
